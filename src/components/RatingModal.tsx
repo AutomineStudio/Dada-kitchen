@@ -51,30 +51,62 @@ export const RatingModal: React.FC<RatingModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 md:p-8 flex flex-col items-center text-center -mt-6 relative z-10">
+        <div className="p-6 sm:p-8 flex flex-col items-center text-center -mt-8 relative z-10">
+          {/* Delivered Badge */}
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold uppercase tracking-wider mb-3 shadow-xs">
+            <span className="material-symbols-outlined text-sm text-emerald-600">check_circle</span>
+            <span>Commande livrée !</span>
+          </div>
+
           <h3 className="font-['Plus_Jakarta_Sans'] font-bold text-2xl text-[#001f29] mb-1">
-            Noter votre repas
+            Notez votre commande
           </h3>
-          <p className="font-['Be_Vietnam_Pro'] text-sm text-[#57423d] mb-6">
-            Comment avez-vous trouvé votre commande de chez {order.dadaName}?
+          <p className="font-['Be_Vietnam_Pro'] text-xs sm:text-sm text-[#57423d] mb-4 max-w-sm">
+            Votre commande <strong className="text-[#a33d23]">#{order.id}</strong> préparée par <strong className="text-[#001f29]">{order.dadaName}</strong> vient d'être livrée. Qu'en avez-vous pensé ?
           </p>
+
+          {/* Dish / Items summary */}
+          {order.items && order.items.length > 0 && (
+            <div className="w-full bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl p-2.5 mb-5 flex items-center gap-2.5 text-left">
+              {order.items[0]?.menuItem?.image ? (
+                <img
+                  src={order.items[0].menuItem.image}
+                  alt={order.items[0].menuItem.name}
+                  className="w-11 h-11 rounded-xl object-cover shrink-0"
+                />
+              ) : (
+                <div className="w-11 h-11 rounded-xl bg-[#ffeed9] flex items-center justify-center text-[#e76f51] shrink-0">
+                  <span className="material-symbols-outlined text-xl">restaurant</span>
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="font-['Plus_Jakarta_Sans'] font-bold text-xs text-[#001f29] truncate">
+                  {order.items[0]?.menuItem?.name} {order.items.length > 1 ? `+ ${order.items.length - 1} autre(s)` : ''}
+                </p>
+                <p className="font-['Be_Vietnam_Pro'] text-[11px] text-[#57423d]">
+                  {order.totalPrice} DH • Préparé par {order.dadaName}
+                </p>
+              </div>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="w-full flex flex-col items-center">
             {/* Rating Stars */}
-            <div className="flex justify-center gap-2 mb-6">
+            <div className="flex justify-center gap-1.5 sm:gap-2 mb-2">
               {[1, 2, 3, 4, 5].map((starValue) => {
                 const isFilled = starValue <= activeDisplayRating;
                 return (
                   <button
                     key={starValue}
                     type="button"
+                    id={`rating-star-${starValue}`}
                     onMouseEnter={() => setHoverRating(starValue)}
                     onMouseLeave={() => setHoverRating(0)}
                     onClick={() => setRating(starValue)}
-                    className="p-1 transition-transform hover:scale-110 active:scale-95 focus:outline-none"
+                    className="p-1 transition-transform hover:scale-115 active:scale-95 focus:outline-none cursor-pointer"
                   >
                     <span
-                      className={`material-symbols-outlined text-4xl transition-colors ${
+                      className={`material-symbols-outlined text-3xl sm:text-4xl transition-colors ${
                         isFilled ? 'text-[#e76f51]' : 'text-[#dec0b9]'
                       }`}
                       style={{ fontVariationSettings: isFilled ? "'FILL' 1" : "'FILL' 0" }}
@@ -86,28 +118,48 @@ export const RatingModal: React.FC<RatingModalProps> = ({
               })}
             </div>
 
+            {/* Star label */}
+            <span className="text-xs font-bold font-['Plus_Jakarta_Sans'] text-[#a33d23] mb-4">
+              {activeDisplayRating === 5 && '🌟 Exceptionnel !'}
+              {activeDisplayRating === 4 && '✨ Très bon !'}
+              {activeDisplayRating === 3 && '👍 Bon'}
+              {activeDisplayRating === 2 && 'Moyen'}
+              {activeDisplayRating === 1 && 'Décevant'}
+            </span>
+
             {/* Comment Text Area */}
-            <div className="w-full text-left mb-6">
-              <label className="font-['Be_Vietnam_Pro'] text-xs font-semibold text-[#57423d] block mb-2" htmlFor="feedback">
-                Votre avis (optionnel)
+            <div className="w-full text-left mb-5">
+              <label className="font-['Be_Vietnam_Pro'] text-xs font-semibold text-[#57423d] block mb-1.5" htmlFor="feedback">
+                Votre avis pour {order.dadaName} (optionnel)
               </label>
               <textarea
                 id="feedback"
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                placeholder="Partagez votre expérience..."
-                className="w-full bg-[#f3faff] border-0 border-b-2 border-[#dec0b9] focus:border-[#33a395] focus:ring-0 rounded-t-xl p-3 font-['Be_Vietnam_Pro'] text-sm text-[#001f29] resize-none outline-none transition-colors"
+                placeholder="Parlez-nous de la saveur, de la cuisson, de la présentation..."
+                className="w-full bg-[#f3faff] border-2 border-[#dec0b9]/40 focus:border-[#e76f51] focus:bg-white rounded-2xl p-3 font-['Be_Vietnam_Pro'] text-xs sm:text-sm text-[#001f29] resize-none outline-none transition-colors"
                 rows={3}
               />
             </div>
 
-            {/* Submit Button */}
-            <button
-              type="submit"
-              className="bg-[#e76f51] text-white font-['Plus_Jakarta_Sans'] font-bold text-base py-3 px-8 rounded-full hover:opacity-90 active:scale-95 transition-all shadow-md"
-            >
-              Envoyer
-            </button>
+            {/* Buttons */}
+            <div className="w-full flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2.5 text-xs font-bold font-['Plus_Jakarta_Sans'] text-[#57423d] hover:bg-slate-100 rounded-xl transition-colors"
+              >
+                Plus tard
+              </button>
+              <button
+                type="submit"
+                id="btn-submit-rating"
+                className="flex-1 bg-[#e76f51] hover:bg-[#a33d23] text-white font-['Plus_Jakarta_Sans'] font-bold text-sm py-3 px-6 rounded-2xl active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-base">send</span>
+                <span>Envoyer mon avis</span>
+              </button>
+            </div>
           </form>
         </div>
       </div>

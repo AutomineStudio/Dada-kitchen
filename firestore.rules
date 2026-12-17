@@ -1,8 +1,219 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() &&
+        request.auth.token.email is string &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isEmailVerified() &&
+        request.auth.token.email.lower() == 'admin.dadakitchen@gmail.com';
+    }
+
+    function isConsoleAdminByUid() {
+      return exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', true) == true;
+    }
+
+    function isConsoleAdminByEmail() {
+      return exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data.get('active', true) == true;
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isEmailVerified() && (
+          isConsoleAdminByUid() ||
+          isConsoleAdminByEmail()
+        )
+      );
+    }
+
+    function isSelfUserDocId(userDocId) {
+      return isSignedIn() && (
+        userDocId == request.auth.uid ||
+        userDocId == ('client_' + request.auth.uid) ||
+        userDocId == ('dada_' + request.auth.uid) ||
+        userDocId == ('traiteur_' + request.auth.uid) ||
+        userDocId == ('driver_' + request.auth.uid)
+      );
+    }
+
+    function isValidNonAdminRole(role) {
+      return role in ['client', 'dada', 'traiteur', 'driver'];
+    }
+
+    function isOwnerOfKitchen() {
+      return isSignedIn() && resource != null && (
+        resource.data.get('ownerUid', '') == request.auth.uid ||
+        (
+          isEmailVerified() &&
+          resource.data.get('email', '') is string &&
+          resource.data.get('email', '').lower() == request.auth.token.email.lower()
+        )
+      );
+    }
+
+    // Extra admins collection: ONLY editable manually from Firebase Console
+    match /admins/{adminId} {
+      allow read: if isSignedIn() && (
+        isAdmin() ||
+        request.auth.uid == adminId ||
+        (isEmailVerified() && request.auth.token.email.lower() == adminId)
+      );
+      allow write: if false;
+    }
+
+    // User & Partner profiles
+    match /users/{userDocId} {
+      allow get: if isAdmin() || isSelfUserDocId(userDocId) || (
+        isSignedIn() && resource != null && (
+          resource.data.get('id', '') == request.auth.uid ||
+          (isEmailVerified() && resource.data.get('email', '') == request.auth.token.email) ||
+          (isEmailVerified() && resource.data.get('email', '') == request.auth.token.email.lower())
+        )
+      );
+
+      allow list: if isAdmin() || (
+        isSignedIn() && (
+          resource.data.get('id', '') == request.auth.uid ||
+          (isEmailVerified() && resource.data.get('email', '') == request.auth.token.email) ||
+          (isEmailVerified() && resource.data.get('email', '') == request.auth.token.email.lower())
+        )
+      );
+
+      allow create: if isAdmin() || (
+        isSignedIn() &&
+        (isSelfUserDocId(userDocId) || request.resource.data.get('id', '') == request.auth.uid) &&
+        isValidNonAdminRole(request.resource.data.get('role', 'client')) &&
+        request.resource.data.get('reviewedAt', null) == null &&
+        request.resource.data.get('reviewedBy', null) == null &&
+        (
+          request.resource.data.get('role', 'client') == 'client' ||
+          request.resource.data.get('approvalStatus', 'PENDING') == 'PENDING'
+        )
+      );
+
+      allow update: if isAdmin() || (
+        isSignedIn() &&
+        (isSelfUserDocId(userDocId) || resource.data.get('id', '') == request.auth.uid) &&
+        isValidNonAdminRole(request.resource.data.get('role', resource.data.get('role', 'client'))) &&
+        request.resource.data.get('role', 'client') == resource.data.get('role', 'client') &&
+        request.resource.data.get('reviewedAt', null) == resource.data.get('reviewedAt', null) &&
+        request.resource.data.get('reviewedBy', null) == resource.data.get('reviewedBy', null) &&
+        (
+          request.resource.data.get('role', 'client') == 'client' ||
+          request.resource.data.get('approvalStatus', 'PENDING') == resource.data.get('approvalStatus', 'PENDING')
+        )
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // Dadas (Home chefs)
+    match /dadas/{dadaId} {
+      allow read: if isAdmin() ||
+        (resource != null && resource.data.get('approvalStatus', 'PENDING') == 'APPROVED') ||
+        isOwnerOfKitchen();
+
+      allow create: if isAdmin() || (
+        isSignedIn() &&
+        request.resource.data.get('ownerUid', '') == request.auth.uid &&
+        request.resource.data.get('approvalStatus', 'PENDING') == 'PENDING' &&
+        request.resource.data.get('isActive', false) == false &&
+        request.resource.data.get('reviewedAt', null) == null &&
+        request.resource.data.get('reviewedBy', null) == null
+      );
+
+      allow update: if isAdmin() || (
+        isOwnerOfKitchen() &&
+        request.resource.data.get('approvalStatus', 'PENDING') == resource.data.get('approvalStatus', 'PENDING') &&
+        request.resource.data.get('reviewedAt', null) == resource.data.get('reviewedAt', null) &&
+        request.resource.data.get('reviewedBy', null) == resource.data.get('reviewedBy', null) &&
+        (
+          resource.data.get('approvalStatus', 'PENDING') == 'APPROVED' ||
+          request.resource.data.get('isActive', false) == false
+        )
+      ) || (
+        isSignedIn() &&
+        resource.data.get('approvalStatus', 'PENDING') == 'APPROVED' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'reviewCount', 'updatedAt'])
+      );
+
+      allow delete: if isAdmin() || (isSignedIn() && dadaId in ['dada-1', 'dada-2', 'dada-3', 'dada-4']);
+    }
+
+    // Traiteurs (Caterers)
+    match /traiteurs/{traiteurId} {
+      allow read: if isAdmin() ||
+        (resource != null && resource.data.get('approvalStatus', 'PENDING') == 'APPROVED') ||
+        isOwnerOfKitchen();
+
+      allow create: if isAdmin() || (
+        isSignedIn() &&
+        request.resource.data.get('ownerUid', '') == request.auth.uid &&
+        request.resource.data.get('approvalStatus', 'PENDING') == 'PENDING' &&
+        request.resource.data.get('isActive', false) == false &&
+        request.resource.data.get('reviewedAt', null) == null &&
+        request.resource.data.get('reviewedBy', null) == null
+      );
+
+      allow update: if isAdmin() || (
+        isOwnerOfKitchen() &&
+        request.resource.data.get('approvalStatus', 'PENDING') == resource.data.get('approvalStatus', 'PENDING') &&
+        request.resource.data.get('reviewedAt', null) == resource.data.get('reviewedAt', null) &&
+        request.resource.data.get('reviewedBy', null) == resource.data.get('reviewedBy', null) &&
+        (
+          resource.data.get('approvalStatus', 'PENDING') == 'APPROVED' ||
+          request.resource.data.get('isActive', false) == false
+        )
+      ) || (
+        isSignedIn() &&
+        resource.data.get('approvalStatus', 'PENDING') == 'APPROVED' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'reviewCount', 'updatedAt'])
+      );
+
+      allow delete: if isAdmin() || (isSignedIn() && traiteurId in ['traiteur-1', 'traiteur-2', 'traiteur-3', 'traiteur-4']);
+    }
+
+    // Menu items
+    match /menuItems/{itemId} {
+      allow read: if true;
+      allow create, update, delete: if isSignedIn();
+    }
+
+    // Orders
+    match /orders/{orderId} {
+      allow read, write: if isSignedIn();
+    }
+
+    // Saved delivery addresses
+    match /addresses/{addressId} {
+      allow read, write: if isSignedIn();
+    }
+
+    // Customer reviews
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+
+    // Connection check doc
+    match /test/{docId} {
+      allow read: if true;
+    }
+
+    // Default deny for everything else
     match /{document=**} {
-      allow read, write: if true;
+      allow read, write: if false;
     }
   }
 }

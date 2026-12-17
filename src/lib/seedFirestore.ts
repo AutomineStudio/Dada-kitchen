@@ -1,63 +1,42 @@
-import { db, dbDefault } from './firebase';
-import { doc, writeBatch, Firestore } from 'firebase/firestore';
-import { INITIAL_DADAS, INITIAL_TRAITEURS, INITIAL_MENU_ITEMS, INITIAL_ADDRESSES, INITIAL_ORDERS } from '../data/mockData';
+import { db } from './firebase';
+import { doc, writeBatch } from 'firebase/firestore';
 
-async function seedTargetDatabase(targetDb: Firestore, label: string) {
+export async function seedAllFirestoreData() {
   try {
-    const batch = writeBatch(targetDb);
+    // Clean up any remaining legacy mock profiles, menus, addresses, orders
+    const cleanupBatch = writeBatch(db);
+    const aiDadaIds = ['dada-1', 'dada-2', 'dada-3', 'dada-4'];
+    const aiTraiteurIds = ['traiteur-1', 'traiteur-2', 'traiteur-3', 'traiteur-4'];
+    const aiPhones = ['0661000001', '0661000002', '0661000003', '0661000004', '0661000011', '0661000012', '0661000013', '0661000014', '0661000099', '0661234567'];
 
-    // 1. Seed Dadas
-    for (const dada of INITIAL_DADAS) {
-      const ref = doc(targetDb, 'dadas', dada.id);
-      batch.set(ref, dada, { merge: true });
+    for (const id of aiDadaIds) {
+      cleanupBatch.delete(doc(db, 'dadas', id));
+    }
+    for (const id of aiTraiteurIds) {
+      cleanupBatch.delete(doc(db, 'traiteurs', id));
+    }
+    for (const p of aiPhones) {
+      cleanupBatch.delete(doc(db, 'users', p));
+      cleanupBatch.delete(doc(db, 'users', `dada_${p}`));
+      cleanupBatch.delete(doc(db, 'users', `traiteur_${p}`));
     }
 
-    // 2. Seed Traiteurs
-    for (const traiteur of INITIAL_TRAITEURS) {
-      const ref = doc(targetDb, 'traiteurs', traiteur.id);
-      batch.set(ref, traiteur, { merge: true });
+    // Clean up legacy mock addresses
+    const oldMockAddressIds = ['addr-1', 'addr-2', 'addr-3'];
+    for (const oldId of oldMockAddressIds) {
+      cleanupBatch.delete(doc(db, 'addresses', oldId));
     }
 
-    // 3. Seed Menu Items
-    for (const item of INITIAL_MENU_ITEMS) {
-      const ref = doc(targetDb, 'menuItems', item.id);
-      batch.set(ref, item, { merge: true });
+    // Clean up legacy mock orders
+    const oldMockOrderIds = ['ORD-8942', 'ORD-7210', 'ORD-5100', 'ORD-4820'];
+    for (const oldId of oldMockOrderIds) {
+      cleanupBatch.delete(doc(db, 'orders', oldId));
     }
 
-    // 4. Seed Addresses
-    for (const addr of INITIAL_ADDRESSES) {
-      const ref = doc(targetDb, 'addresses', addr.id);
-      batch.set(ref, addr, { merge: true });
-    }
-
-    // 5. Seed Orders
-    for (const order of INITIAL_ORDERS) {
-      const ref = doc(targetDb, 'orders', order.id);
-      batch.set(ref, order, { merge: true });
-    }
-
-    // 6. Seed Default User
-    const defaultUserRef = doc(targetDb, 'users', '0661234567');
-    batch.set(defaultUserRef, {
-      fullName: 'Sidi Ahmed',
-      email: 'ahmed@exemple.ma',
-      phone: '06 61 23 45 67',
-      city: 'Casablanca',
-      deliveryAddress: 'Appartement 12, Résidence Les Almohades, Gauthier',
-      isLoggedIn: true,
-      avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuD_z4E55MUwGDvGIpRhY74Apvft1V0uosGxOG7Yzp6QifFJ5vWLOq2sjtpFK_3G6k2IPBbgCh4-W41oR2Ns9hgyHWadEETVO8Ybu4oi51UFwNy5K_6bcPwE9nF355_xJu3lhryuDsDHmBWqTOzgIcXkLuo_k6hZR1kD9NoqB-s9gfIx0seCiqTij44pX52faPgUI4dAXWXsuKUCghm9KBUSDJ6sUJSwg1YlRez9CGb04wLFnPT-aISjty6bfoldmYZ4GOshOnIXnCg',
-      createdAt: new Date().toISOString()
-    }, { merge: true });
-
-    await batch.commit();
-    console.log(`[Firestore Seed] Successfully seeded ${label}`);
+    await cleanupBatch.commit();
   } catch (err) {
-    console.warn(`[Firestore Seed Warning] Could not seed ${label}:`, err);
+    // Offline local persistence will sync whenever online
+    console.warn('seedAllFirestoreData warning:', err);
   }
 }
 
-export async function seedAllFirestoreData() {
-  console.log('[Firestore Seed] Initializing data seeding...');
-  await seedTargetDatabase(db, 'Custom Database (ai-studio-dadakitchen...)');
-  await seedTargetDatabase(dbDefault, 'Default Database ((default))');
-}

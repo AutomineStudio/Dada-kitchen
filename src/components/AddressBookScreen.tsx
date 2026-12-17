@@ -5,6 +5,7 @@ interface AddressBookScreenProps {
   addresses: Address[];
   onBack: () => void;
   onOpenAddNewAddress: () => void;
+  onEditAddress: (address: Address) => void;
   onDeleteAddress: (id: string) => void;
   onSetDefaultAddress: (id: string) => void;
 }
@@ -13,6 +14,7 @@ export const AddressBookScreen: React.FC<AddressBookScreenProps> = ({
   addresses,
   onBack,
   onOpenAddNewAddress,
+  onEditAddress,
   onDeleteAddress,
   onSetDefaultAddress
 }) => {
@@ -70,20 +72,38 @@ export const AddressBookScreen: React.FC<AddressBookScreenProps> = ({
                   </h3>
                 </div>
 
-                <div className="flex gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+                <div className="flex gap-1 opacity-90 group-hover:opacity-100 transition-opacity">
+                  <button
+                    onClick={() => onEditAddress(addr)}
+                    className="text-[#57423d] hover:text-[#006a60] transition-colors p-1.5 rounded-full hover:bg-[#e6f6ff] cursor-pointer flex items-center justify-center"
+                    title="Modifier l'adresse"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">edit</span>
+                  </button>
                   <button
                     onClick={() => onDeleteAddress(addr.id)}
-                    className="text-[#57423d] hover:text-[#ba1a1a] transition-colors p-1 rounded-full hover:bg-[#ffdad6]/50"
+                    className="text-[#57423d] hover:text-[#ba1a1a] transition-colors p-1.5 rounded-full hover:bg-[#ffdad6]/50 cursor-pointer flex items-center justify-center"
                     title="Supprimer"
                   >
-                    <span className="material-symbols-outlined text-[20px]">delete</span>
+                    <span className="material-symbols-outlined text-[18px]">delete</span>
                   </button>
                 </div>
               </div>
 
-              <p className="font-['Be_Vietnam_Pro'] text-xs text-[#57423d] leading-relaxed mb-3">
+              <p className="font-['Be_Vietnam_Pro'] text-xs text-[#57423d] leading-relaxed mb-2">
                 {addr.fullAddress}
               </p>
+
+              {addr.hasSpecialInstructions && addr.specialInstructions && (
+                <div className="mb-3 px-3 py-2 bg-[#fff8f5] rounded-xl border border-[#ffab69]/30 flex items-start gap-2">
+                  <span className="material-symbols-outlined text-[#e65100] text-[16px] shrink-0 mt-0.5">
+                    info
+                  </span>
+                  <p className="font-['Be_Vietnam_Pro'] text-[11px] text-[#57423d] italic leading-tight">
+                    « {addr.specialInstructions} »
+                  </p>
+                </div>
+              )}
 
               <div className="mt-3 pt-3 border-t border-[#dec0b9]/20 flex flex-wrap items-center justify-between gap-2">
                 {addr.isDefault ? (

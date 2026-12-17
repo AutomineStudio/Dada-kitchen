@@ -1,36 +1,70 @@
 {
   "entities": {
-    "users": {
-      "title": "User Profiles",
-      "description": "User accounts in Dada Kitchen",
+    "admins": {
+      "title": "Administrators",
+      "description": "Authorized admin accounts managed strictly from Firebase Console",
       "type": "object",
       "properties": {
+        "email": { "type": "string" },
+        "active": { "type": "boolean" },
+        "note": { "type": "string" }
+      }
+    },
+    "users": {
+      "title": "User Profiles",
+      "description": "User accounts and partner profiles in Dada Kitchen",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
         "fullName": { "type": "string" },
         "email": { "type": "string" },
         "phone": { "type": "string" },
         "city": { "type": "string" },
         "deliveryAddress": { "type": "string" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
         "avatar": { "type": "string" },
+        "role": { "type": "string", "enum": ["client", "dada", "traiteur", "driver"] },
+        "approvalStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "reviewedAt": { "type": "number" },
+        "reviewedBy": { "type": "string" },
+        "cuisineName": { "type": "string" },
+        "specialty": { "type": "string" },
+        "experienceYears": { "type": "number" },
+        "bio": { "type": "string" },
+        "dadaId": { "type": "string" },
+        "nationalId": { "type": "string" },
+        "motorcycleRegistration": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["fullName", "phone"]
     },
     "dadas": {
       "title": "Dadas",
-      "description": "Home chefs (Dadas) list",
+      "description": "Home chefs (Dadas) profiles",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
+        "ownerUid": { "type": "string" },
         "name": { "type": "string" },
         "avatar": { "type": "string" },
         "specialty": { "type": "string" },
         "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
         "experienceYears": { "type": "number" },
         "location": { "type": "string" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
         "bio": { "type": "string" },
-        "availableDays": { "type": "array" }
+        "type": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "approvalStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "reviewedAt": { "type": "number" },
+        "reviewedBy": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" }
       },
-      "required": ["name", "specialty", "rating"]
+      "required": ["id", "name", "specialty"]
     },
     "traiteurs": {
       "title": "Traiteurs",
@@ -38,33 +72,44 @@
       "type": "object",
       "properties": {
         "id": { "type": "string" },
+        "ownerUid": { "type": "string" },
         "name": { "type": "string" },
         "avatar": { "type": "string" },
         "specialty": { "type": "string" },
         "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
         "experienceYears": { "type": "number" },
         "location": { "type": "string" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
         "bio": { "type": "string" },
-        "availableDays": { "type": "array" }
+        "type": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "approvalStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "reviewedAt": { "type": "number" },
+        "reviewedBy": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" }
       },
-      "required": ["name", "specialty"]
+      "required": ["id", "name", "specialty"]
     },
     "menuItems": {
       "title": "Menu Items",
-      "description": "Dishes and catering menu options",
+      "description": "Dishes and catering menu items created by Dadas and Traiteurs",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "dadaId": { "type": "string" },
         "name": { "type": "string" },
         "description": { "type": "string" },
+        "subtitle": { "type": "string" },
         "price": { "type": "number" },
         "image": { "type": "string" },
         "category": { "type": "string" },
-        "dayOfWeek": { "type": "string" },
-        "remainingQuantity": { "type": "number" }
+        "day": { "type": "string" },
+        "remainingCount": { "type": "number" }
       },
-      "required": ["name", "price", "dadaId"]
+      "required": ["id", "name", "price", "dadaId"]
     },
     "addresses": {
       "title": "Addresses",
@@ -74,11 +119,15 @@
         "id": { "type": "string" },
         "userId": { "type": "string" },
         "name": { "type": "string" },
+        "city": { "type": "string" },
+        "district": { "type": "string" },
         "fullAddress": { "type": "string" },
         "type": { "type": "string" },
-        "isDefault": { "type": "boolean" }
+        "isDefault": { "type": "boolean" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" }
       },
-      "required": ["fullAddress", "name"]
+      "required": ["id", "fullAddress", "name"]
     },
     "orders": {
       "title": "Orders",
@@ -93,9 +142,59 @@
         "totalPrice": { "type": "number" },
         "status": { "type": "string" },
         "dadaName": { "type": "string" },
-        "dadaAvatar": { "type": "string" }
+        "dadaAvatar": { "type": "string" },
+        "isValidated": { "type": "boolean" }
       },
-      "required": ["items", "totalPrice", "status"]
+      "required": ["id", "items", "totalPrice", "status"]
+    },
+    "reviews": {
+      "title": "Reviews",
+      "description": "Verified customer dish and kitchen reviews",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "dadaId": { "type": "string" },
+        "dadaName": { "type": "string" },
+        "userName": { "type": "string" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string" },
+        "date": { "type": "string" }
+      },
+      "required": ["id", "dadaId", "rating"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "entities/admins" },
+      "description": "Extra administrators added manually in Firebase Console"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "entities/users" },
+      "description": "User accounts and partner profiles"
+    },
+    "/dadas/{dadaId}": {
+      "schema": { "$ref": "entities/dadas" },
+      "description": "Registered and new Dada chefs"
+    },
+    "/traiteurs/{traiteurId}": {
+      "schema": { "$ref": "entities/traiteurs" },
+      "description": "Registered and new Traiteur caterers"
+    },
+    "/menuItems/{itemId}": {
+      "schema": { "$ref": "entities/menuItems" },
+      "description": "Menu items created by Dadas and Traiteurs"
+    },
+    "/addresses/{addressId}": {
+      "schema": { "$ref": "entities/addresses" },
+      "description": "Saved delivery addresses"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "entities/orders" },
+      "description": "Customer food and event orders"
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "entities/reviews" },
+      "description": "Customer ratings and reviews"
     }
   }
 }
